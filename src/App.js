@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import StarRating from "./StarRating";
+import useMovies from "./useMovies";
 
 const average = (arr) => arr.reduce((acc, cur, i, arr) => acc + cur / arr.length, 0);
 const MY_API_KEY = process.env.REACT_APP_MY_API_KEY;
 
 export default function App() {
-  const [movies, setMovies] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
   const [query, setQuery] = useState("");
-  const [error, setError] = useState("");
   const [selectedId, setSelectedId] = useState(null);
+  const { movies, isLoading, error } = useMovies(query);
 
   // const [watched, setWatched] = useState([]);
   const [watched, setWatched] = useState(() => {
@@ -27,8 +26,6 @@ export default function App() {
   }
   function handleAddWatched(movie) {
     setWatched((watched) => [...watched, movie]);
-
-    // localStorage.setItem("watched", JSON.stringify([...watched, movie]));
   }
 
   function handleDeleteMovie(id) {
@@ -38,47 +35,6 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("watched", JSON.stringify(watched));
   }, [watched]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    async function fetchMovies() {
-      setIsLoading(true);
-      setError("");
-      try {
-        const res = await axios.get(
-          `http://www.omdbapi.com/?apikey=${MY_API_KEY}&s=${query}`,
-          { signal: controller.signal }
-        );
-        if (res.data.Response === "False") {
-          throw new Error("Movie not found");
-        }
-        if (res.data.Search) {
-          setMovies(res.data.Search);
-          setError("");
-        }
-        setIsLoading(false);
-      } catch (err) {
-        if (axios.isCancel(err)) {
-          // console.log("⚠ ABORT FETCHING DATA: ", err);
-          return;
-        }
-        console.log("❌ ERROR AT FETCHING DATA: ", err);
-        setError(err.message);
-        setIsLoading(false);
-      }
-    }
-
-    if (query.length < 3) {
-      setMovies([]);
-      setError("");
-      return;
-    }
-    handleCloseMovie();
-    fetchMovies();
-    return () => {
-      controller.abort();
-    };
-  }, [query]);
 
   return (
     <>
